@@ -1,6 +1,8 @@
 # Contexte de build de Dockerfile.render (racine youtube_hub/)
 .env
 .env.*
+.render-api-key
+.render-credentials
 !.env.example
 .git
 .venv
