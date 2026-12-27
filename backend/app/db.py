@@ -24,6 +24,12 @@ def normalize_database_url(url: str) -> str:
     if url.startswith(prefix):
         rel = url[len(prefix):]
         return "sqlite:///" + (HUB_ROOT / rel).resolve().as_posix()
+    # Only psycopg 3 is installed: accept plain PostgreSQL URLs (Neon CLI `neon init` /
+    # `neon env pull`, Render, docker-compose libpq strings) and select the psycopg dialect
+    # instead of SQLAlchemy's default psycopg2.
+    for plain in ("postgres://", "postgresql://"):
+        if url.startswith(plain):
+            return "postgresql+psycopg://" + url[len(plain):]
     return url
 
 

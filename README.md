@@ -192,7 +192,7 @@ Le modèle complet commenté est dans [`.env.example`](.env.example). Les variab
 | `TOKEN_ENCRYPTION_KEY` | vide | Clé Fernet pour chiffrer les jetons OAuth |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | vide | Client OAuth « Application Web » |
 | `GOOGLE_REDIRECT_URI` | `http://localhost:3000/api/auth/google/callback` | URI de redirection déclarée chez Google |
-| `DATABASE_URL` | `sqlite:///./youtube_hub.db` | SQLite local ou `postgresql+psycopg://…` en prod |
+| `DATABASE_URL` | `sqlite:///./youtube_hub.db` | SQLite ou PostgreSQL (`postgresql://…` Neon accepté tel quel, converti en `postgresql+psycopg://…`) |
 | `STORAGE_PATH` | `youtube_hub/storage` | Dossier des vidéos/miniatures (`/data/storage` en Docker) |
 | `SIMULATION_MODE` | `false` | Client YouTube factice |
 | `CLEANUP_SOURCE_AFTER_UPLOAD` | `true` | Supprime la vidéo source locale après envoi confirmé |
@@ -241,7 +241,7 @@ cd youtube_hub/backend
 .venv/Scripts/python.exe -m pytest -q -p no:warnings
 ```
 
-30 tests couvrent : validation `state`, expiration, échange de code et identification de chaîne, refresh/révocation des jetons, upload privé, progression, métadonnées persistées, envoi de miniature, programmation, reprise après interruption/redémarrage, réponse finale perdue sans doublon, échec non retryable + relance, quota dépassé, échec de miniature isolé, édition de titre via `videos.update`, annulation de programmation, import CSV, sécurité API (mot de passe, session, validation des fichiers), le mode simulation de bout en bout, et le mode « un seul service » (export statique servi par FastAPI + worker intégré qui traite une publication puis s'arrête proprement).
+35 tests couvrent : validation `state`, expiration, échange de code et identification de chaîne, refresh/révocation des jetons, upload privé, progression, métadonnées persistées, envoi de miniature, programmation, reprise après interruption/redémarrage, réponse finale perdue sans doublon, échec non retryable + relance, quota dépassé, échec de miniature isolé, édition de titre via `videos.update`, annulation de programmation, import CSV, sécurité API (mot de passe, session, validation des fichiers), le mode simulation de bout en bout, et le mode « un seul service » (export statique servi par FastAPI + worker intégré qui traite une publication puis s'arrête proprement), et la normalisation de `DATABASE_URL` (chemins SQLite + URL PostgreSQL Neon/libpq routées vers psycopg 3).
 
 Frontend : `cd youtube_hub/frontend && npm run typecheck && npm run build` (ou `NEXT_STATIC_EXPORT=1 npm run build` pour l'export statique dans `frontend/out/`).
 

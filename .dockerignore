@@ -24,3 +24,9 @@ docs
 *.log
 .DS_Store
 Thumbs.db
+# Config Neon CLI / npm à la racine (inutiles dans l'image)
+node_modules
+.neon
+neon.ts
+/package.json
+/package-lock.json

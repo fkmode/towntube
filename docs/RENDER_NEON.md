@@ -45,13 +45,13 @@ Aucune carte bancaire n'est demandée par ces trois services.
    postgresql://neondb_owner:MOT_DE_PASSE@ep-xxxxxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
    ```
 
-4. Transforme-la pour SQLAlchemy/psycopg : **remplace seulement `postgresql://` par `postgresql+psycopg://`** :
+4. Colle-la telle quelle comme valeur de `DATABASE_URL` (à garder secrète). TownTube accepte le format Neon brut `postgresql://...` et sélectionne automatiquement le pilote `psycopg` 3 ; l'ancienne forme `postgresql+psycopg://...` reste valable. Garde les éventuels paramètres supplémentaires (`&channel_binding=require`, etc.).
 
    ```text
-   postgresql+psycopg://neondb_owner:MOT_DE_PASSE@ep-xxxxxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://neondb_owner:MOT_DE_PASSE@ep-xxxxxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
    ```
 
-   C'est ta valeur de `DATABASE_URL` (à garder secrète). Garde les éventuels paramètres supplémentaires (`&channel_binding=require`, etc.).
+   > Le dossier `youtube_hub/` est déjà relié au projet Neon `little-thunder-82079609` (branche `production`) via `neon init` : `.neon`, `neon.ts`, `package.json`, `package-lock.json` et les variables `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID` dans `.env`. Les tables sont déjà créées dans Neon.
 
 > Les tables sont créées automatiquement au premier démarrage de TownTube. Si le mot de passe Neon contient des caractères spéciaux (`@ : / # ? %`), utilise l'encodage URL ou régénère un mot de passe alphanumérique dans Neon.
 
@@ -225,7 +225,7 @@ Render reconstruit et redéploie automatiquement. Les variables d'environnement 
 |---|---|
 | Premier chargement très lent (≈ 1 min) | Service endormi → mets en place le ping cron-job.org (§5). |
 | Build Render en échec | Vérifie que `render.yaml`, `Dockerfile.render` et les dossiers `backend/` + `frontend/` sont bien à la **racine** du dépôt GitHub ; consulte les logs de build. |
-| `/api/health` affiche `"db": false` ou erreur 500 | `DATABASE_URL` doit commencer par `postgresql+psycopg://` et finir par `?sslmode=require` ; mot de passe encodé si caractères spéciaux. |
+| `/api/health` affiche `"db": false` ou erreur 500 | `DATABASE_URL` doit être la chaîne Neon (`postgresql://...` ou `postgresql+psycopg://...`) avec `?sslmode=require` ; mot de passe encodé si caractères spéciaux ; base Neon réveillée (quelques secondes après 5 min d'inactivité). |
 | `/api/health` affiche `"worker_alive": false` | Attends 10 s après le démarrage ; vérifie les logs Render (`worker started ... embedded`). |
 | Page blanche / 404 sur l'interface | Vérifie `SERVE_STATIC_DIR=/app/static` et que le build frontend a réussi dans les logs. |
 | `redirect_uri_mismatch` chez Google | L'URI `https://<service>.onrender.com/api/auth/google/callback` doit être **exactement** dans le client OAuth Web, et identique à `GOOGLE_REDIRECT_URI` et `APP_BASE_URL`. |
