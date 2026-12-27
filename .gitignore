@@ -1,0 +1,35 @@
+# Secrets — ne jamais committer
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Données locales
+data/
+storage/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/.venv/
+.venv/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+frontend/.env*.local
+npm-debug.log*
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db

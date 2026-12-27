@@ -1,0 +1,26 @@
+# Contexte de build de Dockerfile.render (racine youtube_hub/)
+.env
+.env.*
+!.env.example
+.git
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/tests
+backend/*.db
+backend/*.sqlite3
+frontend/node_modules
+frontend/.next
+frontend/out
+frontend/tsconfig.tsbuildinfo
+frontend/.env*.local
+data
+storage
+backups
+deploy
+docs
+*.log
+.DS_Store
+Thumbs.db

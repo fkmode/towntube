@@ -1,0 +1,33 @@
+# Caddy — HTTPS automatique (Let's Encrypt) + reverse proxy TownTube.
+# DOMAIN et ACME_EMAIL sont fournis par docker-compose.yml (lus depuis .env).
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API FastAPI : /api/* (dont /api/auth/google/callback, /api/health, /api/docs).
+	# Les gros fichiers vidéo sont transmis en flux, sans limite de taille côté Caddy.
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# Interface Next.js : tout le reste.
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

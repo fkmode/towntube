@@ -1,0 +1,56 @@
+# Render Blueprint — TownTube sur l'offre gratuite (sans carte bancaire).
+# Le dépôt GitHub doit contenir le contenu du dossier youtube_hub/ à sa racine.
+# Guide pas à pas : docs/RENDER_NEON.md
+#
+# Un seul service web "towntube" :
+#   - interface Next.js exportée en statique + API FastAPI + worker intégré (EMBED_WORKER=true)
+#   - base PostgreSQL hébergée chez Neon (DATABASE_URL, à coller ci-dessous)
+# Les variables marquées sync:false sont à renseigner à la création (ou ensuite dans
+# Dashboard -> Environment). Aucun secret n'est stocké dans ce fichier.
+services:
+  - type: web
+    name: towntube
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: EMBED_WORKER
+        value: "true"
+      - key: SERVE_STATIC_DIR
+        value: /app/static
+      - key: STORAGE_PATH
+        value: /tmp/towntube-storage
+      - key: WORKER_POLL_SECONDS
+        value: "2"
+      # Même origine (interface + API sur le même domaine) : pas besoin de CORS.
+      - key: CORS_ORIGINS
+        value: ""
+      # Généré automatiquement par Render (signature du cookie de session admin).
+      - key: SESSION_SECRET
+        generateValue: true
+      # --- À renseigner (sync: false) ---
+      # Chaîne Neon : postgresql+psycopg://USER:PASSWORD@ep-xxx-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Sortie de : python -m app.cli keygen (dans youtube_hub/backend)
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      # Mot de passe pour ouvrir l'interface (choisir long et unique)
+      - key: ADMIN_PASSWORD
+        sync: false
+      # URL publique du service, ex. https://towntube.onrender.com
+      - key: APP_BASE_URL
+        sync: false
+      # true pour tester sans Google, puis false pour le vrai YouTube
+      - key: SIMULATION_MODE
+        sync: false
+      # Pour le vrai YouTube (à ajouter plus tard dans Dashboard -> Environment) :
+      #   GOOGLE_CLIENT_ID       = ...apps.googleusercontent.com
+      #   GOOGLE_CLIENT_SECRET   = GOCSPX-...
+      #   GOOGLE_REDIRECT_URI    = https://<ton-service>.onrender.com/api/auth/google/callback

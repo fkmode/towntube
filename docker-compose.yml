@@ -1,0 +1,124 @@
+# TownTube — pile de production : PostgreSQL + FastAPI + worker + Next.js + Caddy (HTTPS auto).
+# Usage : cp .env.example .env, remplir les valeurs, puis  docker compose up -d --build
+# Les valeurs de .env (DOMAIN, ACME_EMAIL, ADMIN_PASSWORD, POSTGRES_PASSWORD, clés Google...) sont lues ici.
+name: towntube
+
+x-backend-env: &backend-env
+  APP_ENV: production
+  # Le mot de passe PostgreSQL doit être composé de lettres/chiffres uniquement (pas de @ : / # ? %).
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-towntube}:${POSTGRES_PASSWORD:?Definissez POSTGRES_PASSWORD dans youtube_hub/.env}@db:5432/${POSTGRES_DB:-towntube}
+  STORAGE_PATH: /data/storage
+  CORS_ORIGINS: https://${DOMAIN:-localhost}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-towntube}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definissez POSTGRES_PASSWORD dans youtube_hub/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-towntube}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # Aucun port publié : la base n'est accessible que sur le réseau interne Docker.
+
+  backend:
+    build:
+      context: ./backend
+    image: towntube-backend:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+    volumes:
+      - storage_data:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    # Crée les tables (idempotent) puis démarre l'API FastAPI (uvicorn 0.0.0.0:8000).
+    command: ["sh", "-c", "python -m app.cli init-db && python -m app.cli serve"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+      start_period: 25s
+    # Débogage local uniquement (décommenter) : accès direct à l'API sans Caddy.
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+
+  worker:
+    build:
+      context: ./backend
+    image: towntube-backend:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+      WORKER_HEARTBEAT_FILE: /tmp/towntube_worker_heartbeat
+    volumes:
+      - storage_data:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    # Processus séparé : file de tâches persistante (uploads resumables, traitement, miniatures, sync).
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; p='/tmp/towntube_worker_heartbeat'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 4
+      start_period: 25s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    image: towntube-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/login >/dev/null 2>&1 || exit 1"]
+      interval: 20s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Definissez DOMAIN dans youtube_hub/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?Definissez ACME_EMAIL dans youtube_hub/.env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage_data:
+  caddy_data:
+  caddy_config:
